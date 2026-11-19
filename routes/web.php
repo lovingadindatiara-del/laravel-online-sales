@@ -7,6 +7,8 @@ use App\Http\Controllers\ProductCatalogController;
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Admin\StockController;
+use App\Http\Controllers\Admin\ShippingServiceController;
 
 // Katalog produk
 Route::get('/', [ProductCatalogController::class, 'index'])
@@ -42,11 +44,13 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     })->name('admin.dashboard');
 });
 
-// Admin kategori dan produk
+// Admin kategori, produk, stok, dan ekspedisi
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'role:admin'])
     ->group(function () {
+
+        // Kategori
         Route::get('/categories', [CategoryController::class, 'index'])
             ->name('categories.index');
 
@@ -59,6 +63,30 @@ Route::prefix('admin')
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
             ->name('categories.destroy');
 
+        // Produk
         Route::resource('products', AdminProductController::class)
             ->except('show');
+
+        // Stok dan barang masuk
+        Route::get('/stock', [StockController::class, 'index'])
+            ->name('stock.index');
+
+        Route::get('/stock/create', [StockController::class, 'create'])
+            ->name('stock.create');
+
+        Route::post('/stock', [StockController::class, 'store'])
+            ->name('stock.store');
+
+        // Ekspedisi
+        Route::get('/shipping', [ShippingServiceController::class, 'index'])
+            ->name('shipping.index');
+
+        Route::post('/shipping', [ShippingServiceController::class, 'store'])
+            ->name('shipping.store');
+
+        Route::put('/shipping/{shippingService}', [ShippingServiceController::class, 'update'])
+            ->name('shipping.update');
+
+        Route::delete('/shipping/{shippingService}', [ShippingServiceController::class, 'destroy'])
+            ->name('shipping.destroy');
     });
