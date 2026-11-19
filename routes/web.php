@@ -4,6 +4,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductCatalogController;
+use App\Http\Controllers\CartController;
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -36,6 +37,21 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+// Keranjang belanja customer
+Route::middleware(['auth', 'role:customer'])->group(function () {
+    Route::get('/cart', [CartController::class, 'index'])
+        ->name('cart.index');
+
+    Route::post('/cart/{product}', [CartController::class, 'store'])
+        ->name('cart.store');
+
+    Route::patch('/cart/{product}', [CartController::class, 'update'])
+        ->name('cart.update');
+
+    Route::delete('/cart/{product}', [CartController::class, 'destroy'])
+        ->name('cart.destroy');
+});
 
 // Dashboard admin
 Route::middleware(['auth', 'role:admin'])->group(function () {
