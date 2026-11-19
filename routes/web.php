@@ -3,20 +3,22 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProductCatalogController;
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\StockController;
 use App\Http\Controllers\Admin\ShippingServiceController;
 
-// Route halaman utama
-Route::get('/', function () {
-    return view('welcome');
-})->name('shop.index');
+// Katalog produk
+Route::get('/', [ProductCatalogController::class, 'index'])
+    ->name('shop.index');
 
-// Route login dan register
+Route::get('/produk/{product:slug}', [ProductCatalogController::class, 'show'])
+    ->name('shop.show');
+
+// Login dan register
 Route::middleware('guest')->group(function () {
-
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
@@ -28,24 +30,21 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/register', [AuthController::class, 'register'])
         ->name('register.store');
-
 });
 
-// Route logout
+// Logout
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Route khusus admin
+// Dashboard admin
 Route::middleware(['auth', 'role:admin'])->group(function () {
-
     Route::get('/admin/dashboard', function () {
         return view('admin.dashboard');
     })->name('admin.dashboard');
-
 });
 
-// Route admin kategori, produk, stok, dan ekspedisi
+// Admin kategori, produk, stok, dan ekspedisi
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'role:admin'])
@@ -90,5 +89,4 @@ Route::prefix('admin')
 
         Route::delete('/shipping/{shippingService}', [ShippingServiceController::class, 'destroy'])
             ->name('shipping.destroy');
-
     });
