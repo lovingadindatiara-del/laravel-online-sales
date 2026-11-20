@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\StockController;
 use App\Http\Controllers\Admin\ShippingServiceController;
+use App\Http\Controllers\Admin\OrderController;
 
 // Katalog produk
 Route::get('/', [ProductCatalogController::class, 'index'])
@@ -62,11 +63,10 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])
         ->name('checkout.store');
 
-    // Riwayat pesanan
+    // Riwayat dan detail pesanan customer
     Route::get('/orders', [CheckoutController::class, 'orders'])
         ->name('orders.index');
 
-    // Detail pesanan
     Route::get('/orders/{order}', [CheckoutController::class, 'show'])
         ->name('orders.show');
 });
@@ -78,7 +78,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     })->name('admin.dashboard');
 });
 
-// Admin kategori, produk, stok, dan ekspedisi
+// Admin kategori, produk, stok, ekspedisi, dan pesanan
 Route::prefix('admin')
     ->name('admin.')
     ->middleware(['auth', 'role:admin'])
@@ -123,4 +123,20 @@ Route::prefix('admin')
 
         Route::delete('/shipping/{shippingService}', [ShippingServiceController::class, 'destroy'])
             ->name('shipping.destroy');
+
+        // Pesanan admin
+        Route::get('/orders', [OrderController::class, 'index'])
+            ->name('orders.index');
+
+        Route::get('/orders/{order}', [OrderController::class, 'show'])
+            ->name('orders.show');
+
+        Route::post('/orders/{order}/validate', [OrderController::class, 'validateOrder'])
+            ->name('orders.validate');
+
+        Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])
+            ->name('orders.status');
+
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])
+            ->name('orders.cancel');
     });

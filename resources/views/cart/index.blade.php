@@ -1,133 +1,143 @@
 
 @extends('layouts.app')
 
-@section('title', 'Keranjang')
+@section('title', 'Keranjang Belanja')
 
 @section('content')
-<div class="container">
+<div class="container py-4">
 
-    <h1>Keranjang Belanja</h1>
+    <h1 class="mb-4">Keranjang Belanja</h1>
 
-    {{-- Pesan sukses --}}
     @if (session('success'))
         <div class="alert alert-success">
             {{ session('success') }}
         </div>
     @endif
 
-    {{-- Pesan error --}}
     @if ($errors->any())
         <div class="alert alert-danger">
             @foreach ($errors->all() as $error)
-                <p>{{ $error }}</p>
+                <div>{{ $error }}</div>
             @endforeach
         </div>
     @endif
 
     @if ($items->isEmpty())
 
-        <div class="card">
-            <p>Keranjang masih kosong.</p>
-            <a href="{{ route('shop.index') }}">
-                Belanja sekarang
+        <div class="card p-4 text-center">
+            <h5>Keranjang masih kosong.</h5>
+            <p>Silakan pilih produk terlebih dahulu.</p>
+
+            <a href="{{ route('shop.index') }}" class="btn btn-primary">
+                Belanja Sekarang
             </a>
         </div>
 
     @else
 
-        <div class="table-scroll">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Produk</th>
-                        <th>Harga</th>
-                        <th>Stok Tersedia</th>
-                        <th>Jumlah</th>
-                        <th>Subtotal</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @foreach ($items as $item)
+        <div class="card p-3">
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead>
                         <tr>
-                            {{-- Nama produk --}}
-                            <td>
-                                {{ $item['product']->name }}
-                            </td>
-
-                            {{-- Harga produk --}}
-                            <td>
-                                Rp{{ number_format($item['product']->price, 0, ',', '.') }}
-                            </td>
-
-                            {{-- Stok tersedia --}}
-                            <td>
-                                {{ $item['product']->stock }}
-                            </td>
-
-                            {{-- Form update quantity --}}
-                            <td>
-                                <form
-                                    method="POST"
-                                    action="{{ route('cart.update', ['product' => $item['product']->id]) }}"
-                                >
-                                    @csrf
-                                    @method('PATCH')
-
-                                    <input
-                                        type="number"
-                                        name="quantity"
-                                        min="1"
-                                        max="{{ $item['product']->stock }}"
-                                        value="{{ $item['quantity'] }}"
-                                        required
-                                        style="width: 75px;"
-                                    >
-
-                                    <button type="submit">
-                                        Update
-                                    </button>
-                                </form>
-                            </td>
-
-                            {{-- Subtotal produk --}}
-                            <td>
-                                Rp{{ number_format($item['lineTotal'], 0, ',', '.') }}
-                            </td>
-
-                            {{-- Tombol hapus --}}
-                            <td>
-                                <form
-                                    method="POST"
-                                    action="{{ route('cart.destroy', ['product' => $item['product']->id]) }}"
-                                >
-                                    @csrf
-                                    @method('DELETE')
-
-                                    <button type="submit">
-                                        Hapus
-                                    </button>
-                                </form>
-                            </td>
+                            <th>Produk</th>
+                            <th>Harga</th>
+                            <th>Stok Tersedia</th>
+                            <th>Jumlah</th>
+                            <th>Subtotal</th>
+                            <th>Aksi</th>
                         </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                    </thead>
+
+                    <tbody>
+                        @foreach ($items as $item)
+                            <tr>
+                                <td>
+                                    <strong>{{ $item['product']->name }}</strong>
+                                </td>
+
+                                <td>
+                                    Rp{{ number_format($item['product']->price, 0, ',', '.') }}
+                                </td>
+
+                                <td>
+                                    {{ $item['product']->stock }}
+                                </td>
+
+                                <td>
+                                    <form
+                                        action="{{ route('cart.update', $item['product']->id) }}"
+                                        method="POST"
+                                        class="d-flex flex-wrap gap-2"
+                                    >
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <input
+                                            type="number"
+                                            name="quantity"
+                                            value="{{ $item['quantity'] }}"
+                                            min="1"
+                                            max="{{ $item['product']->stock }}"
+                                            class="form-control"
+                                            style="width: 85px;"
+                                            required
+                                        >
+
+                                        <button type="submit" class="btn btn-warning btn-sm">
+                                            Update
+                                        </button>
+                                    </form>
+                                </td>
+
+                                <td>
+                                    Rp{{ number_format($item['lineTotal'], 0, ',', '.') }}
+                                </td>
+
+                                <td>
+                                    <form
+                                        action="{{ route('cart.destroy', $item['product']->id) }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Yakin ingin menghapus produk ini?')"
+                                    >
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <button type="submit" class="btn btn-danger btn-sm">
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        {{-- Total belanja --}}
-        <div class="card" style="margin-top: 18px;">
-            <h3>
-                Subtotal:
-                Rp{{ number_format($subtotal, 0, ',', '.') }}
-            </h3>
+        <div class="card p-4 mt-4">
+            <h4>Ringkasan Belanja</h4>
 
-            @if (Route::has('checkout.index'))
-                <a class="btn" href="{{ route('checkout.index') }}">
-                    Lanjut Checkout
+            <div class="d-flex justify-content-between mt-3">
+                <span>Total Belanja</span>
+                <strong>
+                    Rp{{ number_format($subtotal, 0, ',', '.') }}
+                </strong>
+            </div>
+
+            <hr>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('shop.index') }}"
+                   class="btn btn-outline-primary">
+                    Lanjut Belanja
                 </a>
-            @endif
+
+                <a href="{{ route('checkout.index') }}"
+                   class="btn btn-success">
+                    Checkout
+                </a>
+            </div>
         </div>
 
     @endif

@@ -1,31 +1,53 @@
 
-@if ($paginator->hasPages())
-    <nav class="pagination" aria-label="Halaman katalog">
+@extends('layouts.app')
 
-        @if ($paginator->onFirstPage())
-            <span aria-disabled="true">
-                ← Sebelumnya
-            </span>
-        @else
-            <a href="{{ $paginator->previousPageUrl() }}" rel="prev">
-                ← Sebelumnya
-            </a>
-        @endif
+@section('title', 'Katalog Produk - Ruang Belanja')
 
-        <span class="active">
-            {{ $paginator->currentPage() }} /
-            {{ $paginator->lastPage() }}
-        </span>
+@section('content')
 
-        @if ($paginator->hasMorePages())
-            <a href="{{ $paginator->nextPageUrl() }}" rel="next">
-                Berikutnya →
-            </a>
-        @else
-            <span aria-disabled="true">
-                Berikutnya →
-            </span>
-        @endif
+<div class="container">
 
-    </nav>
-@endif
+    <h1>Katalog Produk</h1>
+
+    @if (isset($products) && $products->count() > 0)
+
+        <div class="products">
+
+            @foreach ($products as $product)
+
+                <div class="product">
+
+                    @if ($product->image)
+                        <img
+                            src="{{ asset('storage/' . $product->image) }}"
+                            alt="{{ $product->name }}"
+                        >
+                    @endif
+
+                    <h3>{{ $product->name }}</h3>
+
+                    <p class="price">
+                        Rp{{ number_format($product->price, 0, ',', '.') }}
+                    </p>
+
+                    <p>Stok: {{ $product->stock }}</p>
+
+                </div>
+
+            @endforeach
+
+        </div>
+
+        <div class="pagination">
+            {{ $products->links() }}
+        </div>
+
+    @else
+
+        <p>Belum ada produk yang tersedia.</p>
+
+    @endif
+
+</div>
+
+@endsection
