@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductCatalogController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
 
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
@@ -38,8 +39,10 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-// Keranjang belanja customer
+// Keranjang, checkout, dan pesanan customer
 Route::middleware(['auth', 'role:customer'])->group(function () {
+
+    // Keranjang
     Route::get('/cart', [CartController::class, 'index'])
         ->name('cart.index');
 
@@ -51,6 +54,21 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
 
     Route::delete('/cart/{product}', [CartController::class, 'destroy'])
         ->name('cart.destroy');
+
+    // Checkout
+    Route::get('/checkout', [CheckoutController::class, 'index'])
+        ->name('checkout.index');
+
+    Route::post('/checkout', [CheckoutController::class, 'store'])
+        ->name('checkout.store');
+
+    // Riwayat pesanan
+    Route::get('/orders', [CheckoutController::class, 'orders'])
+        ->name('orders.index');
+
+    // Detail pesanan
+    Route::get('/orders/{order}', [CheckoutController::class, 'show'])
+        ->name('orders.show');
 });
 
 // Dashboard admin
