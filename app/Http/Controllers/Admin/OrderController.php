@@ -35,6 +35,7 @@ class OrderController extends Controller
         return view('admin.orders.show', compact('order'));
     }
 
+    // Validasi pesanan
     public function validateOrder(Order $order)
     {
         DB::transaction(function () use ($order) {
@@ -56,29 +57,43 @@ class OrderController extends Controller
         return back()->with('success', 'Pesanan berhasil divalidasi.');
     }
 
+    // Alias untuk route confirm
+    public function confirm(Order $order)
+    {
+        return $this->validateOrder($order);
+    }
+
+    // Memperbarui status pesanan sesuai urutan
     public function updateStatus(Request $request, Order $order)
     {
         $validated = $request->validate([
             'status' => ['required', 'in:processed,shipped,completed'],
         ]);
 
-        $allowed = [
-            'confirmed' => 'processed',
-            'processed' => 'shipped',
-            'shipped' => 'completed',
-        ];
+        DB::transaction(function () use ($order, $validated) {
+            $lockedOrder = Order::lockForUpdate()->findOrFail($order->id);
 
-        if (($allowed[$order->status] ?? null) !== $validated['status']) {
-            return back()->withErrors([
-                'status' => 'Perubahan status tidak sesuai urutan.',
+            $allowed = [
+                'confirmed' => 'processed',
+                'processed' => 'shipped',
+                'shipped' => 'completed',
+            ];
+
+            if (($allowed[$lockedOrder->status] ?? null) !== $validated['status']) {
+                throw ValidationException::withMessages([
+                    'status' => 'Perubahan status tidak sesuai urutan.',
+                ]);
+            }
+
+            $lockedOrder->update([
+                'status' => $validated['status'],
             ]);
-        }
-
-        $order->update(['status' => $validated['status']]);
+        });
 
         return back()->with('success', 'Status pesanan berhasil diperbarui.');
     }
 
+    // Membatalkan pesanan pending atau confirmed
     public function cancel(Order $order)
     {
         DB::transaction(function () use ($order) {
@@ -86,9 +101,9 @@ class OrderController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($order->id);
 
-            if ($order->status !== 'pending') {
+            if (!in_array($order->status, ['pending', 'confirmed'])) {
                 throw ValidationException::withMessages([
-                    'status' => 'Hanya pesanan pending yang dapat dibatalkan.',
+                    'status' => 'Hanya pesanan pending atau confirmed yang dapat dibatalkan.',
                 ]);
             }
 
@@ -102,8 +117,10 @@ class OrderController extends Controller
                     ]);
                 }
 
+                // Mengembalikan stok produk
                 $product->increment('stock', $item->quantity);
 
+                // Mencatat pengembalian stok
                 StockMovement::create([
                     'product_id' => $product->id,
                     'user_id' => auth()->id(),
@@ -116,7 +133,9 @@ class OrderController extends Controller
                 ]);
             }
 
-            $order->update(['status' => 'cancelled']);
+            $order->update([
+                'status' => 'cancelled',
+            ]);
         });
 
         return back()->with('success', 'Pesanan dibatalkan dan stok dikembalikan.');

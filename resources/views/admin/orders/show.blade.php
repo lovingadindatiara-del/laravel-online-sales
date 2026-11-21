@@ -33,6 +33,7 @@
         @if ($order->status === 'pending')
             <form action="{{ route('admin.orders.validate', $order) }}" method="POST">
                 @csrf
+
                 <button type="submit">
                     Validasi Pesanan
                 </button>
@@ -40,7 +41,15 @@
         @endif
 
         {{-- Ubah Status Pesanan --}}
-        @if (in_array($order->status, ['confirmed', 'processed', 'shipped']))
+        @php
+            $nextStatus = [
+                'confirmed' => 'processed',
+                'processed' => 'shipped',
+                'shipped' => 'completed',
+            ];
+        @endphp
+
+        @if (isset($nextStatus[$order->status]))
             <form action="{{ route('admin.orders.status', $order) }}" method="POST">
                 @csrf
                 @method('PATCH')
@@ -48,13 +57,9 @@
                 <label for="status">Ubah Status Pesanan:</label>
 
                 <select name="status" id="status" required>
-                    @if ($order->status === 'confirmed')
-                        <option value="processed">Processed</option>
-                    @elseif ($order->status === 'processed')
-                        <option value="shipped">Shipped</option>
-                    @elseif ($order->status === 'shipped')
-                        <option value="completed">Completed</option>
-                    @endif
+                    <option value="{{ $nextStatus[$order->status] }}">
+                        {{ strtoupper($nextStatus[$order->status]) }}
+                    </option>
                 </select>
 
                 <button type="submit">Simpan Status</button>
@@ -62,16 +67,21 @@
         @endif
 
         {{-- Pembatalan Pesanan --}}
-        @if ($order->status === 'pending')
-            <form action="{{ route('admin.orders.cancel', $order) }}"
-                  method="POST"
-                  onsubmit="return confirm('Yakin ingin membatalkan pesanan ini?')">
+        @if (in_array($order->status, ['pending', 'confirmed']))
+            <form
+                action="{{ route('admin.orders.cancel', $order) }}"
+                method="POST"
+                onsubmit="return confirm('Yakin ingin membatalkan pesanan ini?')"
+            >
                 @csrf
+                @method('PATCH')
+
                 <button type="submit">
                     Batalkan Pesanan
                 </button>
             </form>
         @endif
+
     </div>
 
     {{-- Informasi Pengiriman --}}
@@ -124,8 +134,11 @@
         <h3>Total: Rp{{ number_format($order->grand_total, 0, ',', '.') }}</h3>
     </div>
 
+    {{-- Tombol Kembali --}}
     <div class="actions">
-        <a href="{{ route('admin.orders.index') }}">Kembali ke Daftar Pesanan</a>
+        <a href="{{ route('admin.orders.index') }}">
+            Kembali ke Daftar Pesanan
+        </a>
     </div>
 
 </div>
